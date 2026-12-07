@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Peta SPKLU</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Figtree:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#f3f6f4;--surf:#fff;--ink:#14231d;--mut:#5b6b64;--line:#d7e0db;--brand:#0b6e4f;--brand-ink:#fff;--map:#e4ece7;--grid:#cfdcd5;--ok:#1f9d55;--full:#e08a00;--err:#d03b3b;--chip:#e7f1ec;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a15;--surf:#16251e;--ink:#e6f0ea;--mut:#98aaa1;--line:#27382f;--brand:#3ec28f;--brand-ink:#04251a;--map:#12201a;--grid:#1d2f26;--chip:#1e3128;--ok:#3fcf7d;--full:#f0a62b;--err:#ef6b6b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1a15;--surf:#16251e;--ink:#e6f0ea;--mut:#98aaa1;--line:#27382f;--brand:#3ec28f;--brand-ink:#04251a;--map:#12201a;--grid:#1d2f26;--chip:#1e3128;--ok:#3fcf7d;--full:#f0a62b;--err:#ef6b6b;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 Figtree,system-ui,sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque",Figtree,sans-serif;margin:0;line-height:1.15}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+header{display:flex;align-items:center;gap:16px;padding:10px 16px;background:var(--surf);border-bottom:1px solid var(--line)}
+.logo{font:700 20px "Bricolage Grotesque",sans-serif;display:flex;align-items:center;gap:8px}
+.logo i{width:26px;height:26px;border-radius:8px;background:var(--brand);display:grid;place-items:center;color:var(--brand-ink);font-style:normal;font-size:15px}
+nav{margin-left:auto;display:flex;gap:4px}
+nav button{background:none;border:0;padding:8px 12px;border-radius:8px;cursor:pointer;color:var(--mut);font-weight:500}
+nav button[aria-current="true"]{background:var(--chip);color:var(--ink)}
+#app{display:grid;grid-template-columns:400px 1fr;height:calc(100vh - 56px)}
+aside{display:flex;flex-direction:column;min-height:0;background:var(--surf);border-right:1px solid var(--line)}
+.ctl{padding:14px 16px;border-bottom:1px solid var(--line);display:grid;gap:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{background:var(--brand);color:var(--brand-ink);border:0;border-radius:10px;padding:10px 14px;font-weight:600;cursor:pointer}
+.btn.alt{background:var(--chip);color:var(--ink)}
+.btn.on{outline:3px solid var(--brand)}
+select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 8px}
+select:disabled,.dis{opacity:.5}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:5px 12px;cursor:pointer;font-weight:500}
+.chip[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+label.f{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:2px}
+.loc{font-size:13px;color:var(--mut)}
+.loc b{color:var(--ink)}
+#msg{font-size:13px;padding:8px 10px;border-radius:8px;background:var(--chip);display:none}
+#msg.err{background:color-mix(in srgb,var(--err) 16%,transparent)}
+.cnt{padding:10px 16px;font-size:13px;color:var(--mut);display:flex;justify-content:space-between}
+#list{overflow:auto;flex:1;margin:0;padding:0 10px 14px;list-style:none}
+#list li{margin-bottom:8px}
+.card{width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 10px}
+.card:hover{border-color:var(--brand)}
+.card strong{font-weight:600}
+.card .sub{grid-column:1/-1;font-size:13px;color:var(--mut)}
+.dist{text-align:right;font-weight:600}.dist small{display:block;color:var(--mut);font-weight:400}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600}
+.badge:before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+.s-tersedia{color:var(--ok)}.s-penuh{color:var(--full)}.s-gangguan{color:var(--err)}
+.empty{padding:24px 12px;text-align:center;color:var(--mut)}
+#mapwrap{position:relative;min-height:0}
+#map{position:absolute;inset:0;overflow:hidden;background:var(--map);touch-action:pan-x pan-y;cursor:grab}
+#map.drag{cursor:grabbing}#map.pick{cursor:crosshair}
+.mk{position:absolute;transform:translate(-50%,-100%);border:0;padding:0;background:none;cursor:pointer}
+.pin{display:grid;place-items:center;width:30px;height:30px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 6px #0005;color:#fff;font-weight:700;font-size:12px}
+.pin span{transform:rotate(45deg)}
+.cl{position:absolute;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;border:3px solid #fff;background:var(--brand);color:var(--brand-ink);font-weight:700;cursor:pointer;box-shadow:0 2px 6px #0005}
+.me{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#2f6fed;border:3px solid #fff;box-shadow:0 0 0 8px #2f6fed33}
+.zoom{position:absolute;right:12px;top:12px;display:grid;gap:4px}
+.zoom button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surf);font-size:20px;cursor:pointer}
+.legend{position:absolute;left:12px;bottom:12px;background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:8px 12px;display:grid;gap:2px;font-size:13px}
+.note{position:absolute;right:12px;bottom:42px;font-size:11px;color:var(--mut);background:var(--surf);padding:3px 8px;border-radius:8px;border:1px solid var(--line)}
+#detail{position:fixed;inset:0;background:#0007;display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+#detail.open{display:flex}
+.sheet{background:var(--surf);border-radius:16px;max-width:520px;width:100%;max-height:90vh;overflow:auto;padding:20px;display:grid;gap:12px}
+.sheet table{width:100%;border-collapse:collapse;font-size:14px}
+.sheet td,.sheet th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+.sheet th{color:var(--mut);font-weight:500;width:36%}
+.about{display:none;max-width:760px;margin:0 auto;padding:28px 16px 48px;line-height:1.65}
+.about h2{margin:26px 0 8px}
+.about code,.about pre{background:var(--chip);border-radius:8px;padding:2px 6px}
+.about pre{padding:12px;overflow-x:auto}
+body.about-on #app{display:none}body.about-on .about{display:block}
+@media (max-width:820px){
+#app{grid-template-columns:1fr;grid-template-rows:52vh auto;height:auto}
+#mapwrap{order:-1;height:52vh}aside{border-right:0;overflow:visible}#list{overflow:visible}}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .2s ease-out}@keyframes up{from{transform:translateY(12px);opacity:0}}}
+</style>
+</head>
+<body>
+<header>
+<div class="logo"><i>⚡</i>Peta SPKLU</div>
+<nav><button id="nMap" aria-current="true">Peta</button><button id="nAbout">Tentang</button></nav>
+</header>
+<main id="app">
+<aside>
+<div class="ctl">
+<div class="row">
+<button class="btn" id="bLoc">Cari SPKLU terdekat</button>
+<button class="btn alt" id="bPick">Pilih di peta</button>
+</div>
+<div class="row"><label class="f">Atau pilih pusat kota
+<select id="city"><option value="">Pilih kota…</option></select></label></div>
+<div class="loc" id="locTxt">Lokasi belum ditentukan.</div>
+<div id="msg" role="status"></div>
+</div>
+<div class="ctl">
+<div class="row" id="chips" role="group" aria-label="Jenis konektor"></div>
+<div class="row">
+<label class="f">Daya minimum<select id="pw"><option value="0">Semua</option><option value="22">≥ 22 kW</option><option value="50">≥ 50 kW</option><option value="100">≥ 100 kW</option></select></label>
+<label class="f">Radius<select id="rad" disabled><option value="0">Tanpa batas</option><option value="5">5 km</option><option value="15">15 km</option><option value="50">50 km</option><option value="150">150 km</option></select></label>
+</div>
+<div class="row">
+<button class="chip" id="fAv" aria-pressed="false">Ada konektor kosong</button>
+<button class="chip" id="f24" aria-pressed="false">Buka 24 jam</button>
+<button class="chip" id="fRes" style="border-style:dashed">Hapus filter</button>
+</div>
+</div>
+<div class="cnt"><span id="count"></span><span id="upd"></span></div>
+<ul id="list"></ul>
+</aside>
+<div id="mapwrap">
+<div id="map" aria-label="Peta SPKLU"></div>
+<div class="zoom"><button id="zi" aria-label="Perbesar">+</button><button id="zo" aria-label="Perkecil">−</button></div>
+<div class="legend"><span class="badge s-tersedia">Tersedia</span><span class="badge s-penuh">Penuh</span><span class="badge s-gangguan">Gangguan</span></div>
+<div class="note">© OpenStreetMap contributors · data SPKLU demo</div>
+</div>
+</main>
+<section class="about" id="about">
+<h1>Tentang Peta SPKLU</h1>
+<p>Peta SPKLU membantu pengguna kendaraan listrik menemukan stasiun pengisian terdekat yang cocok dengan konektor dan kebutuhan dayanya. Seluruh data di halaman ini adalah <b>data dummy</b> untuk keperluan purwarupa, bukan data operator yang sebenarnya.</p>
+<h2>Cara kerja</h2>
+<p>Tekan “Cari SPKLU terdekat” agar peramban membaca posisi Anda lewat Geolocation API (butuh izin dan HTTPS). Jika izin ditolak, pilih pusat kota atau tentukan titik langsung di peta. Daftar lalu diurutkan dari yang terdekat dan bisa disaring menurut konektor, daya, radius, ketersediaan, dan jam operasional.</p>
+<h2>Rumus Haversine</h2>
+<pre>a = sin²(Δφ/2) + cos φ₁ · cos φ₂ · sin²(Δλ/2)
+c = 2 · atan2(√a, √(1 − a))
+d = R · c        (R = 6.371 km)</pre>
+<p>Hasilnya jarak garis lurus. Perkiraan waktu tempuh = jarak × 1,35 (faktor jalan) ÷ 30 km/jam. Rute sebenarnya dibuka lewat Google Maps.</p>
+<h2>Batasan</h2>
+<p>Status konektor tidak terhubung real-time ke mesin SPKLU. Peta menggunakan tile OpenStreetMap. Data SPKLU yang ditampilkan masih berupa data dummy untuk purwarupa.</p>
+</section>
+<div id="detail" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const T=(n,c,a,y,x,k,s,f,t,h,fs)=>({n,c,a,y,x,s,f,t,h,fs:fs.split(","),k:k.split(";").map(z=>{const p=z.split(" ");return {t:p[0]==="T2"?"Type 2":p[0],w:+p[1],q:+p[2]}})});
+const D=[
+T("SPKLU PLN UP3 Yogyakarta","Yogyakarta","Jl. Tentara Pelajar No. 12",-7.7707,110.388,"CCS2 50 2;T2 22 1","tersedia",3,4,"24 jam","Toilet,Musala,Ruang tunggu"),
+T("SPKLU Malioboro Mall","Yogyakarta","Jl. Malioboro No. 52-58",-7.7925,110.3659,"CCS2 50 1;T2 22 2","penuh",0,3,"10.00–22.00","Toilet,Food court"),
+T("SPKLU Jogja City Mall","Yogyakarta","Jl. Magelang Km 6",-7.7522,110.3598,"CCS2 100 2;CHAdeMO 50 1","tersedia",2,3,"10.00–22.00","Toilet,Musala,Kafe"),
+T("SPKLU Bandara YIA","Kulon Progo","Jl. Wates–Purworejo Km 45",-7.9005,110.0573,"CCS2 150 2;CCS2 50 2","tersedia",4,4,"24 jam","Toilet,Musala,Ruang tunggu,Minimarket"),
+T("SPKLU Ambarrukmo Plaza","Yogyakarta","Jl. Laksda Adisucipto No. 80",-7.7829,110.4017,"CCS2 50 2;T2 22 2","gangguan",0,4,"10.00–22.00","Toilet,Food court"),
+T("SPKLU Gejayan","Sleman","Jl. Affandi (Gejayan) No. 7",-7.7595,110.3905,"T2 22 2","tersedia",1,2,"08.00–21.00","Musala,Kafe"),
+T("SPKLU Prambanan","Sleman","Jl. Raya Yogya–Solo Km 16",-7.752,110.4915,"CCS2 50 1;CHAdeMO 50 1;T2 22 1","tersedia",2,3,"24 jam","Toilet,Musala,Warung"),
+T("SPKLU Bantul Samas","Bantul","Jl. Samas Km 5",-7.889,110.329,"T2 22 2","penuh",0,2,"08.00–20.00","Musala"),
+T("SPKLU Solo Paragon","Surakarta","Jl. Dr. Radjiman No. 252",-7.5583,110.8199,"CCS2 50 2;T2 22 2","tersedia",3,4,"10.00–22.00","Toilet,Food court"),
+T("SPKLU Bandara Adi Soemarmo","Boyolali","Jl. Adi Soemarmo, Ngemplak",-7.516,110.757,"CCS2 100 2","tersedia",1,2,"24 jam","Toilet,Musala"),
+T("SPKLU Simpang Lima","Semarang","Jl. Pahlawan No. 1",-6.9905,110.4229,"CCS2 50 2;T2 22 1","penuh",0,3,"24 jam","Toilet,Musala,Kafe"),
+T("SPKLU Rest Area Banyumanik","Semarang","Tol Semarang–Solo Km 4",-7.068,110.422,"CCS2 150 2;CHAdeMO 50 1","tersedia",3,3,"24 jam","Toilet,Musala,Restoran"),
+T("SPKLU Paragon Semarang","Semarang","Jl. Pemuda No. 118",-7.027,110.414,"T2 22 2;CCS2 50 1","gangguan",0,3,"10.00–22.00","Toilet,Food court"),
+T("SPKLU PLN UID Jaya","Jakarta","Jl. Gatot Subroto Kav. 18",-6.2297,106.82,"CCS2 100 2;CCS2 50 2;T2 22 2","tersedia",5,6,"24 jam","Toilet,Musala,Ruang tunggu"),
+T("SPKLU Grand Indonesia","Jakarta","Jl. M.H. Thamrin No. 1",-6.195,106.821,"CCS2 50 2;T2 22 4","penuh",0,6,"10.00–22.00","Toilet,Food court"),
+T("SPKLU Kuningan City","Jakarta","Jl. Prof. Dr. Satrio Kav. 18",-6.226,106.831,"CCS2 50 2;CHAdeMO 50 1","tersedia",1,3,"10.00–22.00","Toilet,Kafe"),
+T("SPKLU Bandara Soekarno–Hatta","Tangerang","Terminal 3, Cengkareng",-6.1256,106.6559,"CCS2 150 2;T2 22 2","tersedia",3,4,"24 jam","Toilet,Musala,Minimarket"),
+T("SPKLU Cibubur","Bekasi","Jl. Alternatif Cibubur",-6.37,106.897,"CCS2 50 2","gangguan",0,2,"24 jam","Musala,Warung"),
+T("SPKLU Paris Van Java","Bandung","Jl. Sukajadi No. 137–139",-6.889,107.596,"CCS2 50 2;T2 22 2","tersedia",2,4,"10.00–22.00","Toilet,Food court"),
+T("SPKLU Dago","Bandung","Jl. Ir. H. Juanda No. 120",-6.885,107.613,"T2 22 2","penuh",0,2,"08.00–21.00","Kafe"),
+T("SPKLU Rest Area Pasteur","Bandung","Jl. Dr. Djunjunan",-6.892,107.58,"CCS2 100 2;CHAdeMO 50 1","tersedia",2,3,"24 jam","Toilet,Musala,Restoran"),
+T("SPKLU Tunjungan Plaza","Surabaya","Jl. Basuki Rahmat No. 8–12",-7.262,112.738,"CCS2 50 2;T2 22 2","tersedia",2,4,"10.00–22.00","Toilet,Food court"),
+T("SPKLU Pakuwon Mall","Surabaya","Jl. Puncak Indah Lontar No. 2",-7.289,112.674,"CCS2 100 2;T2 22 2","penuh",0,4,"10.00–22.00","Toilet,Musala"),
+T("SPKLU Bandara Juanda","Sidoarjo","Jl. Ir. H. Juanda, Sedati",-7.379,112.787,"CCS2 150 2","tersedia",2,2,"24 jam","Toilet,Musala,Minimarket")
+];
+D.forEach((d,i)=>d.id=i);
+const CITY={Yogyakarta:[-7.7956,110.3695],Surakarta:[-7.5666,110.8167],Semarang:[-6.9932,110.4203],Jakarta:[-6.2088,106.8456],Bandung:[-6.9175,107.6191],Surabaya:[-7.2575,112.7521]};
+const COL={tersedia:"var(--ok)",penuh:"var(--full)",gangguan:"var(--err)"};
+const $=id=>document.getElementById(id);
+const CONN=["CCS2","CHAdeMO","Type 2"];
+let F={conn:[],pw:0,rad:0,av:false,h24:false};
+let me=null,view={lat:-7.7956,lng:110.3695,z:10},pick=false,sel=null;
+try{const s=localStorage.getItem("spklu-filter");if(s)F=Object.assign(F,JSON.parse(s))}catch(e){}
+const save=()=>{try{localStorage.setItem("spklu-filter",JSON.stringify(F))}catch(e){}};
+
+function hav(a,b,c,d){const r=Math.PI/180,p=(c-a)*r,l=(d-b)*r;const x=Math.sin(p/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(l/2)**2;return 6371*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
+const eta=d=>{const m=Math.round(d*1.35/30*60);return m<60?m+" mnt":Math.floor(m/60)+" j "+(m%60)+" mnt"};
+const km=d=>d<10?d.toFixed(1).replace(".",",")+" km":Math.round(d).toLocaleString("id-ID")+" km";
+const stLabel=s=>({tersedia:"Tersedia",penuh:"Penuh",gangguan:"Gangguan"})[s];
+
+function filtered(){
+ let r=D.map(d=>({...d,d:me?hav(me.lat,me.lng,d.y,d.x):null}));
+ r=r.filter(d=>(!F.conn.length||d.k.some(k=>F.conn.includes(k.t)))&&(!F.pw||d.k.some(k=>k.w>=F.pw))&&(!F.av||(d.s==="tersedia"&&d.f>0))&&(!F.h24||d.h==="24 jam")&&(!F.rad||!me||d.d<=F.rad));
+ r.sort((a,b)=>me?a.d-b.d:a.n.localeCompare(b.n));
+ return r;
+}
+function msg(t,err){const m=$("msg");m.textContent=t;m.className=err?"err":"";m.style.display=t?"block":"none"}
+
+function renderList(r){
+ $("count").textContent=r.length+" dari "+D.length+" SPKLU ditampilkan";
+ $("upd").textContent="Status diperbarui 07 Des 2026";
+ const ul=$("list");
+ if(!r.length){ul.innerHTML='<li class="empty">Tidak ada SPKLU yang cocok. Perluas radius atau kurangi filter.</li>';return}
+ ul.innerHTML=r.map(d=>`<li><button class="card" data-id="${d.id}"><strong>${d.n}</strong><span class="dist">${d.d==null?"":km(d.d)+"<small>± "+eta(d.d)+"</small>"}</span><span class="badge s-${d.s}">${stLabel(d.s)} · ${d.f}/${d.t} kosong</span><span></span><span class="sub">${d.k.map(k=>k.t+" "+k.w+" kW").filter((v,i,a)=>a.indexOf(v)===i).join(", ")} · ${d.h}</span></button></li>`).join("");
+}
+
+/* Peta CARTO Voyager (berbasis data OpenStreetMap) dengan Leaflet */
+const map=L.map("map",{zoomControl:false}).setView([view.lat,view.lng],view.z);
+L.tileLayer("https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=cb1_5mg3_1_1f2e50dd50142ca60deecba6",{
+ attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, &copy; <a href="https://carto.com/attribution/" target="_blank" rel="noopener">CARTO</a>',
+ maxNativeZoom:18,
+ maxZoom:20
+}).addTo(map);
+const markerLayer=L.layerGroup().addTo(map);
+let userMarker=null;
+function renderMap(r){
+ markerLayer.clearLayers();
+ r.forEach(d=>{
+  const icon=L.divIcon({
+   className:"",
+   html:`<span class="pin" style="background:${COL[d.s]}${sel===d.id?";outline:3px solid var(--ink)":""}"><span>⚡</span></span>`,
+   iconSize:[30,30],iconAnchor:[15,30]
+  });
+  L.marker([d.y,d.x],{icon,title:d.n}).addTo(markerLayer).on("click",()=>open(d.id));
+ });
+ if(me){
+  const userIcon=L.divIcon({className:"",html:'<div class="me"></div>',iconSize:[18,18],iconAnchor:[9,9]});
+  if(userMarker)map.removeLayer(userMarker);
+  userMarker=L.marker([me.lat,me.lng],{icon:userIcon,interactive:false,title:"Lokasi Anda"}).addTo(map);
+ }else if(userMarker){map.removeLayer(userMarker);userMarker=null}
+}
+function refresh(){const r=filtered();renderList(r);renderMap(r)}
+function zoomTo(z){map.setZoom(Math.max(5,Math.min(16,z)))}
+function setView(lat,lng,z){view={lat,lng,z:z??map.getZoom()};map.setView([lat,lng],view.z);renderMap(filtered())}
+map.on("moveend zoomend",()=>{const c=map.getCenter();view={lat:c.lat,lng:c.lng,z:map.getZoom()}});
+map.on("click",e=>{
+ if(!pick)return;
+ const {lat,lng}=e.latlng;
+ if(lat<-11.5||lat>6.5||lng<94.5||lng>141.5){msg("Titik di luar wilayah Indonesia. Pilih titik lain.",true)}
+ else{setLoc(lat,lng,"Titik pilihan di peta");setPick(false)}
+});
+$("zi").onclick=()=>zoomTo(map.getZoom()+1);
+$("zo").onclick=()=>zoomTo(map.getZoom()-1);
+window.addEventListener("resize",()=>map.invalidateSize());
+
+/* lokasi */
+function setLoc(lat,lng,label){me={lat,lng};$("locTxt").innerHTML="Lokasi digunakan: <b>"+label+"</b> ("+lat.toFixed(4).replace(".",",")+"; "+lng.toFixed(4).replace(".",",")+")";
+ $("rad").disabled=false;msg("Lokasi ditemukan. Daftar diurutkan dari yang terdekat.");setView(lat,lng,11);refresh()}
+function setPick(v){pick=v;map.classList.toggle("pick",v);$("bPick").classList.toggle("on",v);if(v)msg("Ketuk titik di peta untuk menentukan lokasi Anda.")}
+$("bLoc").onclick=()=>{
+ msg("Mencari lokasi…");
+ if(!navigator.geolocation){msg("Peramban ini tidak mendukung geolokasi. Pilih pusat kota atau titik di peta.",true);return}
+ navigator.geolocation.getCurrentPosition(p=>setLoc(p.coords.latitude,p.coords.longitude,"Lokasi perangkat (±"+Math.round(p.coords.accuracy)+" m)"),
+  ()=>msg("Izin lokasi ditolak atau tidak tersedia. Pilih pusat kota di bawah, atau tekan “Pilih di peta” lalu ketuk titik Anda.",true),{timeout:8000});
+};
+$("bPick").onclick=()=>setPick(!pick);
+Object.keys(CITY).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;$("city").appendChild(o)});
+$("city").onchange=e=>{const c=CITY[e.target.value];if(c)setLoc(c[0],c[1],"Pusat kota "+e.target.value)};
+
+/* filter */
+$("chips").innerHTML=CONN.map(c=>`<button class="chip" data-c="${c}" aria-pressed="${F.conn.includes(c)}">${c}</button>`).join("");
+$("chips").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;const c=b.dataset.c;F.conn=F.conn.includes(c)?F.conn.filter(x=>x!==c):[...F.conn,c];syncF()};
+$("pw").onchange=e=>{F.pw=+e.target.value;syncF()};$("rad").onchange=e=>{F.rad=+e.target.value;syncF()};
+$("fAv").onclick=()=>{F.av=!F.av;syncF()};$("f24").onclick=()=>{F.h24=!F.h24;syncF()};
+$("fRes").onclick=()=>{F={conn:[],pw:0,rad:0,av:false,h24:false};syncF()};
+function syncF(){
+ document.querySelectorAll("[data-c]").forEach(b=>b.setAttribute("aria-pressed",F.conn.includes(b.dataset.c)));
+ $("pw").value=F.pw;$("rad").value=F.rad;$("fAv").setAttribute("aria-pressed",F.av);$("f24").setAttribute("aria-pressed",F.h24);save();refresh()}
+
+/* detail */
+$("list").addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(b)open(+b.dataset.id)});
+function open(id){
+ const d=D[id];sel=id;const dist=me?hav(me.lat,me.lng,d.y,d.x):null;
+ $("sheet").innerHTML=`<div><h2>${d.n}</h2><div class="loc">${d.a}, ${d.c}</div></div>
+ <div class="badge s-${d.s}">${stLabel(d.s)} · ${d.f} dari ${d.t} konektor kosong</div>
+ ${dist!=null?`<div><b>${km(dist)}</b> garis lurus · ± ${eta(dist)} berkendara</div>`:""}
+ <table><tr><th>Konektor</th><td>${d.k.map(k=>`${k.t} ${k.w} kW (${k.q})`).join("<br>")}</td></tr>
+ <tr><th>Jam operasional</th><td>${d.h}</td></tr><tr><th>Tarif</th><td>Rp 2.466 per kWh (dummy)</td></tr>
+ <tr><th>Fasilitas</th><td>${d.fs.join(", ")}</td></tr>
+ <tr><th>Koordinat</th><td>${String(d.y).replace(".",",")}; ${String(d.x).replace(".",",")}</td></tr></table>
+ <div class="row"><a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${d.y},${d.x}">Buka rute di Google Maps</a><button class="btn alt" id="cls">Kembali ke daftar</button></div>`;
+ $("detail").classList.add("open");$("cls").focus();$("cls").onclick=close;setView(d.y,d.x,Math.max(view.z,12));
+}
+function close(){$("detail").classList.remove("open")}
+$("detail").onclick=e=>{if(e.target.id==="detail")close()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
+
+/* navigasi */
+function nav(a){document.body.classList.toggle("about-on",a);$("nMap").setAttribute("aria-current",!a);$("nAbout").setAttribute("aria-current",a);if(!a)renderMap(filtered())}
+$("nMap").onclick=()=>nav(false);$("nAbout").onclick=()=>nav(true);
+syncF();
+</script>
+</body>
+</html>
